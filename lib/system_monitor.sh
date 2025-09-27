@@ -54,6 +54,23 @@ alert_if_needed() {
     fi
 }
 
+
+# Get system load average
+get_system_load() {
+    local load_avg
+    # Get 1-minute load average from /proc/loadavg
+    load_avg=$(cat /proc/loadavg | awk '{print $1}')
+    echo "$load_avg"
+}
+
+# Get system uptime
+get_uptime() {
+    local uptime_str
+    # Get uptime in a readable format
+    uptime_str=$(uptime -p 2>/dev/null || uptime | awk -F'up ' '{print $2}' | awk -F',' '{print $1}')
+    echo "$uptime_str"
+}
+
 # Show disk usage for root "/"
 get_disk_usage() {
     df -h / | awk 'NR==2 {print $5}' | tr -d '%'
