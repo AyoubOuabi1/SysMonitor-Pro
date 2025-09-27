@@ -1,0 +1,52 @@
+[2025-09-27 17:15:00] [INFO] ===== Démarrage SysMonitor Pro =====
+[2025-09-27 17:15:00] [INFO] Configuration chargée depuis ./config
+[2025-09-27 17:15:00] [INFO] Rapports seront stockés dans reports
+[2025-09-27 17:15:00] [INFO] Logs seront stockés dans logs
+[2025-09-27 17:15:00] [SUCCESS] Initialisation terminée - (Day 1)
+[2025-09-27 17:15:00] [INFO] Nettoyage avant sortie...
+[2025-09-27 17:22:10] [INFO] ===== Démarrage SysMonitor Pro =====
+[2025-09-27 17:22:10] [INFO] Configuration chargée depuis ./config
+[2025-09-27 17:22:10] [INFO] Rapports seront stockés dans reports
+[2025-09-27 17:22:10] [INFO] Logs seront stockés dans logs
+[2025-09-27 17:22:10] [SUCCESS] Initialisation terminée - (Day 1)
+[2025-09-27 17:22:10] [INFO] ===== Démarrage SysMonitor Pro (Day 2) =====
+[2025-09-27 17:22:10] [INFO] Nettoyage avant sortie...
+[2025-09-27 17:23:58] [INFO] ===== Démarrage SysMonitor Pro =====
+[2025-09-27 17:23:58] [INFO] Configuration chargée depuis ./config
+[2025-09-27 17:23:58] [INFO] Rapports seront stockés dans reports
+[2025-09-27 17:23:58] [INFO] Logs seront stockés dans logs
+[2025-09-27 17:23:58] [SUCCESS] Initialisation terminée - (Day 1)
+[2025-09-27 17:23:58] [INFO] ===== Démarrage SysMonitor Pro (Day 2) =====
+[2025-09-27 17:23:59] [INFO] CPU Usage:   2%
+[2025-09-27 17:23:59] [INFO] Memory Usage: 6%
+[2025-09-27 17:23:59] [INFO] Disk Usage:   1%
+[2025-09-27 17:23:59] [SUCCESS] Monitoring terminé - (Day 2)
+[2025-09-27 17:23:59] [INFO] Nettoyage avant sortie...
+[2025-09-27 17:33:20] [INFO] ===== Démarrage SysMonitor Pro =====
+[2025-09-27 17:33:20] [INFO] Configuration chargée depuis ./config
+[2025-09-27 17:33:20] [INFO] Rapports seront stockés dans reports
+[2025-09-27 17:33:20] [INFO] Logs seront stockés dans logs
+[2025-09-27 17:33:20] [SUCCESS] Initialisation terminée - (Day 1)
+[2025-09-27 17:33:20] [INFO] ===== Démarrage SysMonitor Pro (Day 2) =====
+[2025-09-27 17:33:20] [INFO] CPU Usage:   3%
+[2025-09-27 17:33:20] [INFO] Memory Usage: 6%
+[2025-09-27 17:33:20] [INFO] Disk Usage:   1%
+[2025-09-27 17:33:20] [SUCCESS] Monitoring terminé - (Day 2)
+[2025-09-27 17:33:20] [INFO] ===== Démarrage SysMonitor Pro (Day 3) =====
+[2025-09-27 17:33:20] [INFO] Nettoyage avant sortie...
+[2025-09-27 17:36:03] [INFO] ===== Démarrage SysMonitor Pro =====
+[2025-09-27 17:36:03] [INFO] Configuration chargée depuis ./config
+[2025-09-27 17:36:03] [INFO] Rapports seront stockés dans reports
+[2025-09-27 17:36:03] [INFO] Logs seront stockés dans logs
+[2025-09-27 17:36:03] [SUCCESS] Initialisation terminée - (Day 1)
+[2025-09-27 17:36:03] [INFO] ===== Démarrage SysMonitor Pro (Day 2) =====
+[2025-09-27 17:36:03] [INFO] CPU Usage:   2%
+[2025-09-27 17:36:03] [INFO] Memory Usage: 6%
+[2025-09-27 17:36:03] [INFO] Disk Usage:   1%
+[2025-09-27 17:36:03] [SUCCESS] Monitoring terminé - (Day 2)
+[2025-09-27 17:36:03] [INFO] ===== Démarrage SysMonitor Pro (Day 3) =====
+[2025-09-27 17:36:03] [INFO] CPU OK: 0% (threshold: 80%)
+[2025-09-27 17:36:03] [INFO] Memory OK: 6% (threshold: 75%)
+[2025-09-27 17:36:03] [INFO] Disk OK: 1% (threshold: 90%)
+[2025-09-27 17:36:03] [SUCCESS] Monitoring terminé - (Day 3)
+[2025-09-27 17:36:03] [INFO] Nettoyage avant sortie...
