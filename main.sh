@@ -121,7 +121,7 @@ main() {
 
     # --- Generate HTML report ---
     log_info "Preparing to generate HTML report..."
-    REPORT_FILE="$REPORT_DIR/system_report_$(date +%Y%m%d_%H%M%S).html"
+    REPORT_FILE="$REPORT_DIR/system_report_$(date +%Y%m%d).html"
     
     # Debug information
     log_info "Report directory: $REPORT_DIR"
