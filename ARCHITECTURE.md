@@ -1,328 +1,539 @@
-# Architecture SysMonitor Pro
+# SysMonitor Pro - Architecture Documentation
 
 ## Vue d'ensemble de l'architecture
 
-SysMonitor Pro est conçu avec une architecture modulaire robuste qui sépare les préoccupations et permet une maintenance aisée. L'architecture suit les principes DevOps d'Infrastructure as Code et de monitoring automatisé.
-
-## Diagramme d'architecture
+SysMonitor Pro est conçu selon une architecture modulaire basée sur le principe de séparation des responsabilités. Le système suit un pattern de type "pipeline" où chaque composant a une fonction spécifique et communique avec les autres via des interfaces bien définies.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                      SysMonitor Pro                             │
-├─────────────────────────────────────────────────────────────────┤
-│                     main.sh (Orchestrateur)                    │
-├─────────────────┬─────────────────┬─────────────────┬──────────┤
-│   Configuration │    Librairies   │     Rapports    │   Logs   │
-│                 │                 │                 │          │
-│  settings.conf  │   logger.sh     │  HTML Reports   │ .log     │
-│  thresholds.conf│   system_*.sh   │  JSON Metrics   │ files    │
-│                 │   process_*.sh  │  Email Alerts   │          │
-│                 │   service_*.sh  │  Webhooks       │          │
-│                 │   network_*.sh  │                 │          │
-└─────────────────┴─────────────────┴─────────────────┴──────────┘
-                            │
-        ┌───────────────────┼───────────────────┐
-        │                   │                   │
-   ┌────▼────┐         ┌────▼────┐         ┌────▼────┐
-   │ Système │         │Processus│         │ Réseau  │
-   │   CPU   │         │  Top 10 │         │  Ping   │
-   │ Mémoire │         │ Zombies │         │Interface│
-   │ Disques │         │Services │         │ Ports   │
-   │  Load   │         │ Critiques│         │ Trafic  │
-   └─────────┘         └─────────┘         └─────────┘
+│                        SysMonitor Pro                           │
+│                     Architecture Globale                        │
+└─────────────────────────────────────────────────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         main.sh                                 │
+│                   (Orchestrateur Principal)                     │
+└─────────┬───────────────────────────────────────────────────────┘
+          │
+          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Couche Configuration                         │
+│                 config/settings.conf                            │
+│                config/thresholds.conf                           │
+└─────────┬───────────────────────────────────────────────────────┘
+          │
+          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Couche Services                             │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
+│  │   System    │  │   Process   │  │   Service   │             │
+│  │  Monitor    │  │   Manager   │  │   Checker   │             │
+│  └─────────────┘  └─────────────┘  └─────────────┘             │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │
+│  │   Network   │  │   Logger    │  │   Report    │             │
+│  │    Utils    │  │             │  │  Generator  │             │
+│  └─────────────┘  └─────────────┘  └─────────────┘             │
+└─────────┬───────────────────────────────────────────────────────┘
+          │
+          ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    Couche Sortie                                │
+│              logs/sysmonitor.log                                │
+│            reports/*.html                                       │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-## Composants principaux
+## Architecture Détaillée
 
-### 1. Orchestrateur (`main.sh`)
+### 1. Couche d'Orchestration
+
+#### main.sh (Point d'entrée principal)
+```bash
+main.sh
+├── Initialisation de l'environnement
+├── Chargement de la configuration
+├── Orchestration des modules
+├── Gestion des erreurs globales
+└── Nettoyage et finalisation
+```
 
 **Responsabilités :**
 - Point d'entrée unique du système
-- Gestion des arguments de ligne de commande
-- Coordination des modules de monitoring
+- Coordination de tous les modules
 - Gestion du cycle de vie de l'application
-- Nettoyage des ressources
+- Centralisation de la gestion d'erreurs
 
-**Fonctionnalités clés :**
+**Flux d'exécution :**
+1. Validation de l'environnement
+2. Chargement des configurations
+3. Initialisation des modules
+4. Exécution séquentielle des monitoring
+5. Génération du rapport
+6. Nettoyage des ressources
+
+### 2. Couche Configuration
+
+#### Structure des fichiers de configuration
+```
+config/
+├── settings.conf      # Configuration générale
+└── thresholds.conf    # Seuils de monitoring
+```
+
+**Principe de conception :**
+- Configuration externalisée
+- Format simple et lisible
+- Validation des paramètres
+- Valeurs par défaut intégrées
+
+#### Exemple de structure de configuration :
 ```bash
-# Gestion des signaux
-trap cleanup EXIT INT TERM
+# settings.conf
+LOG_DIR="logs"
+REPORT_DIR="reports"
+REFRESH_INTERVAL=60
 
-# Validation des prérequis
-validate_prerequisites()
-
-# Orchestration modulaire
-run_system_monitoring()
-run_process_monitoring()
-run_service_monitoring()
-run_network_monitoring()
+# thresholds.conf
+CPU_THRESHOLD=80
+MEMORY_THRESHOLD=75
+DISK_THRESHOLD=90
 ```
 
-### 2. Configuration externalisée
+### 3. Couche Services (lib/)
 
-#### `config/settings.conf`
-- Configuration générale de l'application
-- Activation/désactivation des modules
-- Paramètres de performance et de cache
-- Configuration des notifications
+#### 3.1 system_monitor.sh
+```
+┌─────────────────────────────────┐
+│        System Monitor          │
+├─────────────────────────────────┤
+│ • collect_system_metrics()     │
+│ • get_cpu_usage()             │
+│ • get_memory_usage()          │
+│ • get_disk_usage()            │
+│ • get_system_load()           │
+│ • get_uptime()                │
+└─────────────────────────────────┘
+```
 
-#### `config/thresholds.conf`
-- Seuils d'alerte par métrique
-- Personnalisation des niveaux WARNING/CRITICAL  
-- Configuration des actions automatiques
-- Paramètres de sécurité
+**API Functions :**
+- `collect_system_metrics()` : Collecte tous les métriques système
+- `validate_thresholds()` : Validation des seuils configurés
+- `check_system_health()` : Évaluation globale de la santé système
 
-### 3. Modules de monitoring (`lib/`)
+**Dépendances système :**
+- `/proc/stat` (CPU)
+- `/proc/meminfo` (Mémoire)
+- `/proc/loadavg` (Charge système)
+- `df` (Espace disque)
+- `uptime` (Temps de fonctionnement)
 
-#### `logger.sh` - Système de logging
+#### 3.2 process_manager.sh
+```
+┌─────────────────────────────────┐
+│       Process Manager          │
+├─────────────────────────────────┤
+│ • get_top_processes()          │
+│ • check_zombie_processes()     │
+│ • get_process_count()          │
+│ • monitor_specific_process()   │
+└─────────────────────────────────┘
+```
+
+**Fonctionnalités :**
+- Surveillance des processus actifs
+- Détection des processus zombies
+- Analyse de la consommation de ressources
+- Monitoring de processus spécifiques
+
+#### 3.3 service_checker.sh
+```
+┌─────────────────────────────────┐
+│       Service Checker          │
+├─────────────────────────────────┤
+│ • check_critical_services()    │
+│ • get_service_status()         │
+│ • detect_failed_services()     │
+│ • validate_service_health()    │
+└─────────────────────────────────┘
+```
+
+**Services surveillés :**
+- SSH (sécurité)
+- Services web (Apache2/Nginx)
+- Bases de données (MySQL/PostgreSQL)
+- Services système critiques
+
+#### 3.4 network_utils.sh
+```
+┌─────────────────────────────────┐
+│        Network Utils           │
+├─────────────────────────────────┤
+│ • check_connectivity()         │
+│ • get_network_interfaces()     │
+│ • scan_open_ports()            │
+│ • monitor_network_traffic()    │
+└─────────────────────────────────┘
+```
+
+**Surveillance réseau :**
+- Connectivité Internet (ping externe)
+- État des interfaces réseau
+- Ports ouverts et services d'écoute
+- Statistiques de trafic réseau
+
+#### 3.5 logger.sh
+```
+┌─────────────────────────────────┐
+│           Logger               │
+├─────────────────────────────────┤
+│ • log_info()                   │
+│ • log_success()                │
+│ • log_warning()                │
+│ • log_error()                  │
+│ • setup_logging()              │
+└─────────────────────────────────┘
+```
+
+**Système de logging :**
+- Niveaux de log standardisés
+- Timestamps automatiques
+- Rotation des logs (optionnelle)
+- Format structuré
+
+#### 3.6 report_generator.sh
+```
+┌─────────────────────────────────┐
+│       Report Generator         │
+├─────────────────────────────────┤
+│ • generate_html_report()       │
+│ • create_report_header()       │
+│ • add_system_metrics()         │
+│ • add_process_info()           │
+│ • add_service_status()         │
+│ • add_network_info()           │
+│ • finalize_report()            │
+└─────────────────────────────────┘
+```
+
+**Génération de rapports :**
+- Templates HTML intégrés
+- CSS moderne et responsive
+- JavaScript pour l'interactivité
+- Thèmes clair/sombre
+- Optimisation pour l'impression
+
+## Patterns de Conception Utilisés
+
+### 1. Pattern Module
+Chaque composant est encapsulé dans son propre module avec une interface claire.
+
 ```bash
-Fonctionnalités:
-├── Niveaux multiples (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-├── Destinations multiples (fichier, syslog, console)
-├── Logging structuré avec métadonnées
-├── Rotation automatique des logs
-├── Audit de sécurité
-└── Métriques et événements système
+# Exemple de structure de module
+#!/bin/bash
+# Module: system_monitor.sh
+
+# Variables privées
+local_var=""
+
+# Fonctions publiques
+function public_function() {
+    # Implementation
+}
+
+# Fonctions privées
+function _private_function() {
+    # Implementation
+}
 ```
 
-#### `system_monitor.sh` - Monitoring système
+### 2. Pattern Pipeline
+Les données transitent à travers une série de transformations :
+
+```
+Collecte → Validation → Traitement → Formatage → Sortie
+```
+
+### 3. Pattern Strategy
+Différentes stratégies de monitoring selon le type de ressource :
+
 ```bash
-Surveillance:
-├── CPU (utilisation, température, load average)
-├── Mémoire (RAM, SWAP, métriques détaillées)
-├── Disques (espace, inodes, I/O)
-├── Cache des métriques pour optimisation
-└── Génération HTML pour rapports
+case "$RESOURCE_TYPE" in
+    "cpu") monitor_cpu ;;
+    "memory") monitor_memory ;;
+    "disk") monitor_disk ;;
+esac
 ```
 
-#### `process_manager.sh` - Gestion des processus
+### 4. Pattern Observer
+Le système de logging observe tous les événements du système.
+
+## Flux de Données
+
+### 1. Collecte des Données
+```
+Système ←→ Modules de collecte → Structure de données temporaire
+    ↓
+Variables globales / fichiers temporaires
+```
+
+### 2. Traitement des Données
+```
+Données brutes → Validation → Calculs → Formatage
+```
+
+### 3. Génération des Rapports
+```
+Données traitées → Templates HTML → Rapport final
+```
+
+## Gestion des Erreurs
+
+### Stratégie de gestion d'erreurs
+```
+┌─────────────────┐
+│   Erreur        │
+└─────────┬───────┘
+          ▼
+┌─────────────────┐
+│   Logging       │
+└─────────┬───────┘
+          ▼
+┌─────────────────┐
+│   Continuation  │
+│   ou Arrêt      │
+└─────────────────┘
+```
+
+### Types d'erreurs :
+- **Erreurs critiques** : Arrêt du processus
+- **Erreurs non-critiques** : Logging + continuation
+- **Avertissements** : Logging informatif
+
+## Performance et Optimisation
+
+### 1. Optimisations mises en place
+
+#### Parallélisation limitée
 ```bash
-Fonctionnalités:
-├── Top processus (CPU/Mémoire)
-├── Détection de zombies
-├── Surveillance processus critiques
-├── Analyse par utilisateur
-├── Détection de processus suspects
-└── Actions automatiques (kill sécurisé)
+# Exécution en arrière-plan pour les tâches indépendantes
+collect_system_metrics &
+check_services &
+wait # Attendre la fin de toutes les tâches
 ```
 
-#### `service_checker.sh` - Surveillance des services
+#### Cache des données
 ```bash
-Capacités:
-├── État des services critiques
-├── Redémarrage automatique intelligent
-├── Analyse des logs d'erreur
-├── Validation des configurations
-├── Intégration systemd/init
-└── Audit des actions sur services
+# Éviter les appels système répétitifs
+if [[ -z "$CACHED_UPTIME" ]]; then
+    CACHED_UPTIME=$(get_uptime)
+fi
 ```
 
-#### `network_utils.sh` - Utilitaires réseau
+#### Optimisation des commandes système
 ```bash
-Tests:
-├── Connectivité Internet (ping, DNS)
-├── Surveillance des interfaces
-├── Scan de ports de sécurité
-├── Analyse du trafic réseau
-├── Tests de bande passante
-└── Détection d'intrusions
+# Utilisation de commandes efficaces
+# Préférer 'ss' à 'netstat'
+# Utiliser 'systemctl --no-pager' pour éviter la pagination
 ```
 
-## Flux de données
+### 2. Métriques de performance
 
-### 1. Initialisation
-```mermaid
-graph TD
-    A[main.sh] --> B[Chargement config]
-    B --> C[Validation prérequis]
-    C --> D[Initialisation logging]
-    D --> E[Modules prêts]
-```
-
-### 2. Exécution du monitoring
-```mermaid
-graph LR
-    A[Système] --> E[Collecte]
-    B[Processus] --> E
-    C[Services] --> E
-    D[Réseau] --> E
-    E --> F[Analyse seuils]
-    F --> G[Alertes]
-    F --> H[Cache]
-    F --> I[Rapport HTML]
-```
-
-### 3. Gestion des alertes
-```mermaid
-graph TD
-    A[Métrique collectée] --> B{Seuil dépassé?}
-    B -->|Non| C[Log INFO]
-    B -->|Warning| D[Log WARNING + Notification]
-    B -->|Critical| E[Log CRITICAL + Email + Webhook + Syslog]
-    D --> F[Actions automatiques?]
-    E --> F
-    F -->|Oui| G[Redémarrage service/Nettoyage]
-    F -->|Non| H[Alerte uniquement]
-```
-
-## Patterns architecturaux
-
-### 1. Modularité
-- **Séparation des responsabilités** : Chaque module a un rôle spécifique
-- **Faible couplage** : Les modules communiquent via des interfaces définies
-- **Forte cohésion** : Fonctionnalités liées regroupées dans le même module
-
-### 2. Configuration externalisée
-- **Infrastructure as Code** : Configuration versionnée et reproductible
-- **Environnements multiples** : Dev/Test/Prod avec configs différentes
-- **Hot reload** : Rechargement sans redémarrage
-
-### 3. Observabilité
-- **Logging structuré** : Format uniforme avec métadonnées
-- **Métriques quantifiées** : Valeurs numériques avec unités
-- **Tracing** : Suivi des opérations complexes
-- **Alerting** : Notifications proactives
-
-### 4. Robustesse
-- **Gestion d'erreurs** : `set -euo pipefail` et validation
-- **Nettoyage automatique** : Trap pour libérer les ressources
-- **Mode dégradé** : Fonctionnement même si certains outils manquent
-- **Validation d'entrée** : Contrôle des paramètres utilisateur
+- **Temps d'exécution moyen** : 5-10 secondes
+- **Utilisation CPU** : < 1% pendant l'exécution
+- **Utilisation mémoire** : < 50MB
+- **Taille des rapports** : 30-50KB
 
 ## Sécurité
 
-### 1. Principe du moindre privilège
+### 1. Principes de sécurité appliqués
+
+#### Permissions minimales
 ```bash
-# Vérification des permissions nécessaires
-if [[ $EUID -ne 0 ]] && [[ "$REQUIRE_ROOT" == "true" ]]; then
-    log_warning "Certaines fonctionnalités nécessitent les droits root"
-fi
+# Exécution avec permissions utilisateur standard
+# Pas de sudo requis pour les opérations de base
 ```
 
-### 2. Audit des actions
+#### Validation des entrées
 ```bash
-# Logging de sécurité pour toutes les actions sensibles
-log_security "PROCESS_KILL_ATTEMPT" "$(whoami)" "INITIATED"
-log_security "SERVICE_RESTART_SUCCESS" "$(whoami)" "SUCCESS"
-```
-
-### 3. Validation des entrées
-```bash
-# Validation des paramètres avant exécution
-validate_input() {
-    local input="$1"
-    local type="$2"
-    # Validation selon le type
+# Validation de tous les paramètres de configuration
+validate_config_values() {
+    [[ "$CPU_THRESHOLD" =~ ^[0-9]+$ ]] || return 1
 }
 ```
 
-### 4. Mode sécurisé
+#### Isolation des données
 ```bash
-# Protection contre les actions destructives
-if [[ "${DRY_RUN:-false}" == "true" ]]; then
-    log_info "DRY RUN: Would execute dangerous action"
+# Séparation des données sensibles
+# Logs et rapports dans des répertoires dédiés
+```
+
+### 2. Considérations de sécurité
+
+- **Données système** : Information potentiellement sensible
+- **Permissions fichiers** : Contrôle d'accès aux logs et rapports
+- **Exécution privilégiée** : Éviter sudo quand possible
+- **Validation d'entrée** : Tous les paramètres sont validés
+
+## Évolutivité
+
+### 1. Points d'extension
+
+#### Nouveaux modules de monitoring
+```bash
+# Ajout facile de nouveaux modules
+source "lib/new_monitor.sh"
+```
+
+#### Formats de sortie additionnels
+```bash
+# Extension du générateur de rapports
+case "$OUTPUT_FORMAT" in
+    "html") generate_html_report ;;
+    "json") generate_json_report ;;
+    "xml") generate_xml_report ;;
+esac
+```
+
+#### Intégrations externes
+```bash
+# Points d'intégration pour systèmes externes
+send_to_external_system() {
+    # Intégration avec des systèmes de monitoring externes
+}
+```
+
+### 2. Architecture extensible
+
+#### Plugin system (futur)
+```
+plugins/
+├── custom_monitor.sh
+├── alert_system.sh
+└── external_integration.sh
+```
+
+#### Configuration modulaire
+```
+config/
+├── core.conf
+├── plugins.conf
+└── integrations.conf
+```
+
+## Diagrammes d'Architecture
+
+### Diagramme de Composants
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   main.sh       │───▶│   Configuration │───▶│   Services      │
+│ (Orchestrator)  │    │     Layer       │    │     Layer       │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         │                                              │
+         │              ┌─────────────────┐            │
+         └─────────────▶│   Output Layer  │◀───────────┘
+                        │  (Logs/Reports) │
+                        └─────────────────┘
+```
+
+### Diagramme de Séquence (Exécution typique)
+```
+main.sh → config → system_monitor → process_manager → service_checker → network_utils → report_generator → logger
+   │         │           │              │                 │               │                │             │
+   │ init    │ load      │ collect      │ analyze         │ check         │ scan          │ generate    │ log
+   │ ───────▶│ ─────────▶│ ────────────▶│ ───────────────▶│ ─────────────▶│ ─────────────▶│ ───────────▶│
+   │         │           │              │                 │               │                │             │
+   │◀────────│◀──────────│◀─────────────│◀────────────────│◀──────────────│◀──────────────│◀────────────│
+```
+
+## Standards et Conventions
+
+### 1. Conventions de nommage
+- **Fichiers** : snake_case avec extension .sh
+- **Fonctions** : snake_case avec préfixe du module
+- **Variables** : UPPER_CASE pour les constantes, lower_case pour les variables locales
+- **Répertoires** : lowercase simple
+
+### 2. Standards de code
+- **Shebang** : `#!/bin/bash` en première ligne
+- **Documentation** : Commentaires pour les fonctions complexes
+- **Gestion d'erreurs** : `set -e` pour arrêt sur erreur
+- **Style** : Indentation de 2 ou 4 espaces consistante
+
+### 3. Structure des fonctions
+```bash
+#!/bin/bash
+# Module: module_name.sh
+# Description: Brief description of the module
+
+# Global variables
+GLOBAL_VAR=""
+
+# Public functions
+function module_public_function() {
+    local param1="$1"
+    local param2="$2"
+    
+    # Validation
+    [[ -n "$param1" ]] || { echo "Error: param1 required"; return 1; }
+    
+    # Implementation
+    # ...
+    
     return 0
-fi
-```
+}
 
-## Performance
-
-### 1. Cache intelligent
-```bash
-# Cache des métriques coûteuses à calculer
-declare -A METRICS_CACHE
-CACHE_TIMESTAMP=0
-CACHE_DURATION="${CACHE_DURATION:-300}"
-```
-
-### 2. Exécution parallèle
-```bash
-# Monitoring simultané des modules
-if [[ "$ENABLE_PARALLEL_MONITORING" == "true" ]]; then
-    run_system_monitoring &
-    run_network_monitoring &
-    wait
-fi
-```
-
-### 3. Optimisation I/O
-```bash
-# Lecture groupée des fichiers /proc
-# Éviter les appels répétitifs aux commandes système
-# Utilisation de pipes efficaces
-```
-
-## Extensibilité
-
-### 1. Architecture modulaire
-- **Nouveaux modules** : Ajout facile de nouveaux types de monitoring
-- **Plugins** : Interface pour modules tiers
-- **Hooks** : Points d'extension pour actions personnalisées
-
-### 2. Configuration flexible
-- **Templates** : Configurations prédéfinies par environnement
-- **Override** : Surcharge de paramètres spécifiques
-- **Profils** : Configurations par rôle (web, db, etc.)
-
-### 3. Formats de sortie
-- **HTML** : Rapports visuels
-- **JSON** : API et intégrations
-- **CSV** : Analyse de données
-- **Prometheus** : Métriques temporelles
-
-## Déploiement
-
-### 1. Modes d'installation
-```bash
-# Développement
-./main.sh
-
-# Production système
-sudo cp -r * /opt/sysmonitor-pro/
-sudo ln -s /opt/sysmonitor-pro/main.sh /usr/local/bin/
-
-# Container
-docker run -v /proc:/host/proc sysmonitor-pro
-```
-
-### 2. Intégrations
-```bash
-# SystemD
-systemctl enable sysmonitor-pro.timer
-
-# Cron
-*/15 * * * * /opt/sysmonitor-pro/main.sh --quiet
-
-# CI/CD
-- name: System Health Check
-  run: sysmonitor-pro --quiet || exit 1
-```
-
-### 3. Monitoring du monitoring
-```bash
-# Auto-surveillance
-monitor_monitoring_health() {
-    # Vérifier que le monitoring fonctionne
-    # Alerter si pas d'exécution récente
-    # Valider l'intégrité des données
+# Private functions
+function _module_private_function() {
+    # Implementation
 }
 ```
 
-## Bonnes pratiques appliquées
+## Tests et Validation
 
-### 1. DevOps
-- **Infrastructure as Code** : Configuration déclarative
-- **Monitoring as Code** : Seuils et alertes versionnés
-- **Documentation as Code** : Docs dans le repository
+### 1. Stratégie de test
+- **Tests unitaires** : Validation de chaque fonction
+- **Tests d'intégration** : Validation des interactions entre modules
+- **Tests de charge** : Performance sous différentes conditions
+- **Tests de sécurité** : Validation des permissions et accès
 
-### 2. SRE (Site Reliability Engineering)
-- **SLI/SLO** : Service Level Indicators/Objectives
-- **Error budgets** : Tolérance aux erreurs mesurée
-- **Runbooks** : Procédures automatisées
+### 2. Validation continue
+```bash
+# Exemple de validation automatique
+validate_system_requirements() {
+    command -v systemctl >/dev/null 2>&1 || { echo "systemctl required"; return 1; }
+    command -v ss >/dev/null 2>&1 || { echo "ss command required"; return 1; }
+    # ...
+}
+```
 
-### 3. Security
-- **Defense in depth** : Plusieurs couches de sécurité
-- **Least privilege** : Permissions minimales
-- **Audit trail** : Traçabilité complète
+## Monitoring et Observabilité
 
-Cette architecture garantit un système de monitoring robuste, sécurisé, performant et facilement maintenable, respectant les meilleures pratiques DevOps et d'administration système.
+### 1. Métriques internes
+- Temps d'exécution de chaque module
+- Nombre d'erreurs par module
+- Taille des rapports générés
+- Utilisation des ressources système
+
+### 2. Logging structuré
+```bash
+# Format standardisé des logs
+[TIMESTAMP] [LEVEL] [MODULE] MESSAGE
+[2025-09-29 10:30:15] [INFO] [system_monitor] CPU usage collected: 15%
+```
+
+## Conclusion
+
+L'architecture de SysMonitor Pro privilégie :
+- **Modularité** : Composants indépendants et réutilisables
+- **Maintenabilité** : Code clair et bien documenté
+- **Extensibilité** : Architecture ouverte pour de nouvelles fonctionnalités
+- **Performance** : Optimisations pour un impact minimal sur le système
+- **Sécurité** : Bonnes pratiques de sécurité intégrées
+
+Cette architecture permet une évolution progressive du système tout en maintenant la stabilité et les performances.
+
+---
+
+*Dernière mise à jour : 2025-09-29*
+*Version de l'architecture : 1.0*

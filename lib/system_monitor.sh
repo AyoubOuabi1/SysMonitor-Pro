@@ -32,7 +32,6 @@ get_cpu_usage() {
     echo "$usage"
 }
 
-
 # Show memory usage (% used)
 get_memory_usage() {
     local mem_total mem_used usage
@@ -41,6 +40,7 @@ get_memory_usage() {
     usage=$(( ( (mem_total - mem_used) * 100 ) / mem_total ))
     echo "$usage"
 }
+
 # Check a metric against its threshold
 alert_if_needed() {
     local metric_name="$1"
@@ -54,13 +54,16 @@ alert_if_needed() {
     fi
 }
 
-
-# Get system load average
+# Get system load average and process information
 get_system_load() {
-    local load_avg
-    # Get 1-minute load average from /proc/loadavg
-    load_avg=$(cat /proc/loadavg | awk '{print $1}')
-    echo "$load_avg"
+    local load_1min running_procs
+    
+    # Read load average and process info from /proc/loadavg
+    # Format: load1 load5 load15 running/total lastpid
+    read -r load_1min _ _ running_procs _ < /proc/loadavg
+    
+    # Return load with process count information
+    echo "${load_1min} (${running_procs} processus)"
 }
 
 # Get system uptime
